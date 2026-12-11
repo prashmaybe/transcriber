@@ -1,0 +1,8 @@
+flask==2.3.3
+vosk==0.3.45
+moviepy==1.0.3
+python-multipart==0.0.6
+werkzeug==2.3.7
+ffmpeg-python==0.2.0
+jsonlines==3.1.0
+flask-socketio==5.3.6

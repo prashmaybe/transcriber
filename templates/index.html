@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audio/Video Transcriber - English & Hindi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .upload-area {
+            border: 2px dashed #cbd5e1;
+            transition: all 0.3s ease;
+        }
+        .upload-area.dragover {
+            border-color: #3b82f6;
+            background-color: #eff6ff;
+        }
+        .transcript-box {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .loading-spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #3b82f6;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <div class="container mx-auto px-4 py-8 max-w-6xl">
+        <!-- Header -->
+        <header class="text-center mb-10">
+            <h1 class="text-4xl font-bold text-gray-800 mb-2">
+                <i class="fas fa-microphone text-blue-600 mr-3"></i>
+                Audio/Video Transcriber
+            </h1>
+            <p class="text-gray-600">Transcribe audio and video files in English and Hindi</p>
+        </header>
+
+        <!-- Upload Section -->
+        <section class="bg-white rounded-lg shadow-md p-6 mb-8">
+            <h2 class="text-2xl font-semibold text-gray-800 mb-4">
+                <i class="fas fa-upload text-blue-600 mr-2"></i>
+                Upload File
+            </h2>
+            
+            <div id="uploadArea" class="upload-area rounded-lg p-8 text-center cursor-pointer hover:bg-gray-50">
+                <i class="fas fa-cloud-upload-alt text-4xl text-gray-400 mb-4"></i>
+                <p class="text-gray-600 mb-2">Drag and drop your audio/video file here</p>
+                <p class="text-gray-500 text-sm mb-4">or</p>
+                <button class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition">
+                    Browse Files
+                </button>
+                <input type="file" id="fileInput" accept=".mp4,.avi,.mov,.wmv,.flv,.webm,.mp3,.wav,.m4a,.flac,.aac" hidden>
+            </div>
+            
+            <div class="mt-4">
+                <p class="text-sm text-gray-500">
+                    <strong>Supported formats:</strong> MP4, AVI, MOV, WMV, FLV, WebM, MP3, WAV, M4A, FLAC, AAC
+                </p>
+                <p class="text-sm text-gray-500">
+                    <strong>Maximum file size:</strong> 500MB
+                </p>
+            </div>
+        </section>
+
+        <!-- Loading Section -->
+        <section id="loadingSection" class="bg-white rounded-lg shadow-md p-6 mb-8 hidden">
+            <div class="mb-4">
+                <h3 class="text-lg font-semibold text-gray-800 mb-2">Processing your file...</h3>
+                <p class="text-gray-600 text-sm mb-4">This may take a few minutes depending on file size</p>
+            </div>
+            
+            <!-- Progress Steps -->
+            <div class="space-y-3">
+                <div class="flex items-center">
+                    <div id="step1-icon" class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center mr-3">
+                        <i class="fas fa-upload text-gray-500 text-sm"></i>
+                    </div>
+                    <div class="flex-1">
+                        <div id="step1-text" class="text-sm font-medium text-gray-600">Uploading file</div>
+                        <div id="step1-progress" class="w-full bg-gray-200 rounded-full h-2 mt-1 hidden">
+                            <div class="bg-blue-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="flex items-center">
+                    <div id="step2-icon" class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center mr-3">
+                        <i class="fas fa-file-audio text-gray-500 text-sm"></i>
+                    </div>
+                    <div class="flex-1">
+                        <div id="step2-text" class="text-sm font-medium text-gray-600">Converting audio format</div>
+                        <div id="step2-progress" class="w-full bg-gray-200 rounded-full h-2 mt-1 hidden">
+                            <div class="bg-blue-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="flex items-center">
+                    <div id="step3-icon" class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center mr-3">
+                        <i class="fas fa-download text-gray-500 text-sm"></i>
+                    </div>
+                    <div class="flex-1">
+                        <div id="step3-text" class="text-sm font-medium text-gray-600">Downloading English model</div>
+                        <div id="step3-progress" class="w-full bg-gray-200 rounded-full h-2 mt-1 hidden">
+                            <div class="bg-blue-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="flex items-center">
+                    <div id="step4-icon" class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center mr-3">
+                        <i class="fas fa-language text-gray-500 text-sm"></i>
+                    </div>
+                    <div class="flex-1">
+                        <div id="step4-text" class="text-sm font-medium text-gray-600">Transcribing English</div>
+                        <div id="step4-progress" class="w-full bg-gray-200 rounded-full h-2 mt-1 hidden">
+                            <div class="bg-blue-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="flex items-center">
+                    <div id="step5-icon" class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center mr-3">
+                        <i class="fas fa-download text-gray-500 text-sm"></i>
+                    </div>
+                    <div class="flex-1">
+                        <div id="step5-text" class="text-sm font-medium text-gray-600">Downloading Hindi model</div>
+                        <div id="step5-progress" class="w-full bg-gray-200 rounded-full h-2 mt-1 hidden">
+                            <div class="bg-blue-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="flex items-center">
+                    <div id="step6-icon" class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center mr-3">
+                        <i class="fas fa-language text-gray-500 text-sm"></i>
+                    </div>
+                    <div class="flex-1">
+                        <div id="step6-text" class="text-sm font-medium text-gray-600">Transcribing Hindi</div>
+                        <div id="step6-progress" class="w-full bg-gray-200 rounded-full h-2 mt-1 hidden">
+                            <div class="bg-blue-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Overall Progress -->
+            <div class="mt-6">
+                <div class="flex justify-between text-sm text-gray-600 mb-2">
+                    <span>Overall Progress</span>
+                    <span id="overall-percent">0%</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-3">
+                    <div id="overall-progress" class="bg-gradient-to-r from-blue-500 to-blue-600 h-3 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+            </div>
+            
+            <!-- Status Message -->
+            <div id="status-message" class="mt-4 text-sm text-gray-600 italic"></div>
+        </section>
+
+        <!-- Results Section -->
+        <section id="resultsSection" class="hidden">
+            <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+                <h2 class="text-2xl font-semibold text-gray-800 mb-4">
+                    <i class="fas fa-file-alt text-blue-600 mr-2"></i>
+                    Transcription Results
+                </h2>
+                
+                <div class="mb-4">
+                    <div class="flex items-center text-sm text-gray-600 mb-2">
+                        <i class="fas fa-file mr-2"></i>
+                        <span>File: <span id="resultFilename" class="font-medium"></span></span>
+                    </div>
+                </div>
+                
+                <div class="bg-gray-50 rounded-lg p-4 mb-4">
+                    <h3 class="text-lg font-semibold text-gray-700 mb-3">
+                        <i class="fas fa-language text-blue-500 mr-2"></i>
+                        Combined Transcript (English & Hindi)
+                    </h3>
+                    <div id="combinedTranscript" class="text-gray-800 whitespace-pre-wrap leading-relaxed"></div>
+                </div>
+                
+                <div class="flex flex-wrap gap-3">
+                    <button onclick="copyTranscript()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                        <i class="fas fa-copy mr-2"></i>
+                        Copy Transcript
+                    </button>
+                    <button onclick="downloadTranscript()" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors">
+                        <i class="fas fa-download mr-2"></i>
+                        Download JSON
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Error Section -->
+        <section id="errorSection" class="bg-red-50 border border-red-200 rounded-lg p-6 mb-8 hidden">
+            <div class="flex items-center">
+                <i class="fas fa-exclamation-triangle text-red-600 text-2xl mr-3"></i>
+                <div>
+                    <h3 class="text-lg font-semibold text-red-800">Error</h3>
+                    <p id="errorMessage" class="text-red-700"></p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.js"></script>
+    <script>
+        // Initialize WebSocket connection
+        const socket = io();
+        
+        // Listen for progress updates
+        socket.on('progress_update', function(data) {
+            updateProgress(data.step, data.status, data.progress, data.message);
+        });
+        
+        let currentTranscripts = {};
+        let currentFilename = '';
+
+        // Upload area functionality
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+
+        uploadArea.addEventListener('click', () => fileInput.click());
+        
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+        
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+        
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFileUpload(files[0]);
+            }
+        });
+        
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFileUpload(e.target.files[0]);
+            }
+        });
+
+        function handleFileUpload(file) {
+            // Validate file size
+            const maxSize = 500 * 1024 * 1024; // 500MB
+            if (file.size > maxSize) {
+                showError('File size exceeds 500MB limit');
+                return;
+            }
+
+            // Validate file type
+            const allowedTypes = ['.mp4', '.avi', '.mov', '.wmv', '.flv', '.webm', '.mp3', '.wav', '.m4a', '.flac', '.aac'];
+            const fileExtension = '.' + file.name.split('.').pop().toLowerCase();
+            if (!allowedTypes.includes(fileExtension)) {
+                showError('File type not supported');
+                return;
+            }
+
+            uploadFile(file);
+        }
+
+        function updateProgress(step, status, progress = 0, message = '') {
+            const icon = document.getElementById(`${step}-icon`);
+            const text = document.getElementById(`${step}-text`);
+            const progressBar = document.getElementById(`${step}-progress`);
+            const progressFill = progressBar.querySelector('div');
+            
+            // Update icon and text based on status
+            if (status === 'active') {
+                icon.className = 'w-8 h-8 rounded-full bg-blue-500 flex items-center justify-center mr-3';
+                icon.innerHTML = '<div class="loading-spinner w-4 h-4"></div>';
+                text.className = 'text-sm font-medium text-blue-600';
+                progressBar.classList.remove('hidden');
+                progressFill.style.width = `${progress}%`;
+            } else if (status === 'completed') {
+                icon.className = 'w-8 h-8 rounded-full bg-green-500 flex items-center justify-center mr-3';
+                icon.innerHTML = '<i class="fas fa-check text-white text-sm"></i>';
+                text.className = 'text-sm font-medium text-green-600';
+                progressFill.style.width = '100%';
+            } else if (status === 'error') {
+                icon.className = 'w-8 h-8 rounded-full bg-red-500 flex items-center justify-center mr-3';
+                icon.innerHTML = '<i class="fas fa-times text-white text-sm"></i>';
+                text.className = 'text-sm font-medium text-red-600';
+            }
+            
+            // Update status message if provided
+            if (message) {
+                document.getElementById('status-message').textContent = message;
+            }
+            
+            // Update overall progress
+            updateOverallProgress();
+        }
+        
+        function updateOverallProgress() {
+            const steps = ['step1', 'step2', 'step3', 'step4', 'step5', 'step6'];
+            let totalProgress = 0;
+            let completedSteps = 0;
+            
+            steps.forEach(step => {
+                const progressBar = document.getElementById(`${step}-progress`);
+                if (!progressBar.classList.contains('hidden')) {
+                    const progressFill = progressBar.querySelector('div');
+                    const width = parseFloat(progressFill.style.width) || 0;
+                    totalProgress += width;
+                    if (width === 100) completedSteps++;
+                }
+            });
+            
+            const overallPercent = Math.round(totalProgress / steps.length);
+            document.getElementById('overall-progress').style.width = `${overallPercent}%`;
+            document.getElementById('overall-percent').textContent = `${overallPercent}%`;
+        }
+        
+        function resetProgress() {
+            const steps = ['step1', 'step2', 'step3', 'step4', 'step5', 'step6'];
+            steps.forEach(step => {
+                const icon = document.getElementById(`${step}-icon`);
+                const text = document.getElementById(`${step}-text`);
+                const progressBar = document.getElementById(`${step}-progress`);
+                const progressFill = progressBar.querySelector('div');
+                
+                icon.className = 'w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center mr-3';
+                icon.innerHTML = `<i class="fas fa-${getStepIcon(step)} text-gray-500 text-sm"></i>`;
+                text.className = 'text-sm font-medium text-gray-600';
+                progressBar.classList.add('hidden');
+                progressFill.style.width = '0%';
+            });
+            
+            document.getElementById('overall-progress').style.width = '0%';
+            document.getElementById('overall-percent').textContent = '0%';
+            document.getElementById('status-message').textContent = '';
+        }
+        
+        function getStepIcon(step) {
+            const icons = {
+                'step1': 'upload',
+                'step2': 'file-audio',
+                'step3': 'download',
+                'step4': 'language',
+                'step5': 'download',
+                'step6': 'language'
+            };
+            return icons[step] || 'circle';
+        }
+        
+        function uploadFile(file) {
+            const formData = new FormData();
+            formData.append('file', file);
+
+            resetProgress();
+            showLoading();
+            hideError();
+            
+            // Start upload progress
+            updateProgress('step1', 'active', 50, 'Uploading file...');
+
+            const xhr = new XMLHttpRequest();
+            
+            // Upload progress
+            xhr.upload.addEventListener('progress', function(e) {
+                if (e.lengthComputable) {
+                    const percentComplete = (e.loaded / e.total) * 100;
+                    updateProgress('step1', 'active', percentComplete, `Uploading file... ${Math.round(percentComplete)}%`);
+                }
+            });
+            
+            xhr.addEventListener('load', function() {
+                if (xhr.status === 200) {
+                    updateProgress('step1', 'completed');
+                    updateProgress('step2', 'active', 0, 'Converting audio format...');
+                    
+                    // Simulate audio conversion progress
+                    simulateProgress('step2', 'Converting audio format...', () => {
+                        updateProgress('step2', 'completed');
+                        updateProgress('step3', 'active', 0, 'Downloading English model...');
+                        
+                        // Simulate model download and transcription
+                        simulateProgress('step3', 'Downloading English model...', () => {
+                            updateProgress('step3', 'completed');
+                            updateProgress('step4', 'active', 0, 'Transcribing English...');
+                            
+                            simulateProgress('step4', 'Transcribing English...', () => {
+                                updateProgress('step4', 'completed');
+                                updateProgress('step5', 'active', 0, 'Downloading Hindi model...');
+                                
+                                simulateProgress('step5', 'Downloading Hindi model...', () => {
+                                    updateProgress('step5', 'completed');
+                                    updateProgress('step6', 'active', 0, 'Transcribing Hindi...');
+                                    
+                                    simulateProgress('step6', 'Transcribing Hindi...', () => {
+                                        updateProgress('step6', 'completed');
+                                        
+                                        // Process the actual response
+                                        try {
+                                            const data = JSON.parse(xhr.responseText);
+                                            hideLoading();
+                                            
+                                            if (data.success) {
+                                                currentTranscripts = data.transcripts;
+                                                currentFilename = data.filename;
+                                                displayResults(data);
+                                            } else {
+                                                showError(data.error || 'Upload failed');
+                                            }
+                                        } catch (e) {
+                                            showError('Invalid response from server');
+                                        }
+                                    });
+                                });
+                            });
+                        });
+                    });
+                } else {
+                    updateProgress('step1', 'error');
+                    hideLoading();
+                    showError('Upload failed');
+                }
+            });
+            
+            xhr.addEventListener('error', function() {
+                updateProgress('step1', 'error');
+                hideLoading();
+                showError('Network error');
+            });
+            
+            xhr.open('POST', '/upload');
+            xhr.send(formData);
+        }
+        
+        function simulateProgress(step, message, callback) {
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += Math.random() * 15;
+                if (progress >= 100) {
+                    progress = 100;
+                    clearInterval(interval);
+                    setTimeout(callback, 500);
+                }
+                updateProgress(step, 'active', progress, `${message} ${Math.round(progress)}%`);
+            }, 200);
+        }
+
+        function displayResults(data) {
+            document.getElementById('combinedTranscript').textContent = data.transcripts.text || 'No transcript available';
+            document.getElementById('resultFilename').textContent = data.filename;
+            
+            document.getElementById('resultsSection').classList.remove('hidden');
+        }
+
+        function copyTranscript() {
+            const transcript = document.getElementById('combinedTranscript').textContent;
+            navigator.clipboard.writeText(transcript).then(() => {
+                // Show feedback
+                const button = event.target.closest('button');
+                const originalText = button.innerHTML;
+                button.innerHTML = '<i class="fas fa-check mr-2"></i>Copied!';
+                button.classList.add('bg-green-600');
+                button.classList.remove('bg-blue-600');
+                
+                setTimeout(() => {
+                    button.innerHTML = originalText;
+                    button.classList.remove('bg-green-600');
+                    button.classList.add('bg-blue-600');
+                }, 2000);
+            });
+        }
+
+        function downloadTranscripts() {
+            const dataStr = JSON.stringify({
+                filename: currentFilename,
+                transcripts: currentTranscripts,
+                timestamp: new Date().toISOString()
+            }, null, 2);
+            
+            const dataBlob = new Blob([dataStr], {type: 'application/json'});
+            const url = URL.createObjectURL(dataBlob);
+            
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = currentFilename.replace(/\.[^/.]+$/, '') + '_transcripts.json';
+            link.click();
+            
+            URL.revokeObjectURL(url);
+        }
+
+        function showLoading() {
+            document.getElementById('loadingSection').classList.remove('hidden');
+            document.getElementById('uploadArea').style.opacity = '0.5';
+            document.getElementById('uploadArea').style.pointerEvents = 'none';
+        }
+
+        function hideLoading() {
+            document.getElementById('loadingSection').classList.add('hidden');
+            document.getElementById('uploadArea').style.opacity = '1';
+            document.getElementById('uploadArea').style.pointerEvents = 'auto';
+        }
+
+        function showError(message) {
+            document.getElementById('errorMessage').textContent = message;
+            document.getElementById('errorSection').classList.remove('hidden');
+        }
+
+        function hideError() {
+            document.getElementById('errorSection').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
